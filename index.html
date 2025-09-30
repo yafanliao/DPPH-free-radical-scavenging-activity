@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DPPH 抗自由基試紙分析 App</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- KaTeX for LaTeX rendering -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" xintegrity="sha384-n8MVd4RsNIU0KOVEMeaYGqrkPcDtGwiTEKO/a5w4fB3czi7O54cdn2SRAKQTZJFp" crossorigin="anonymous">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js" xintegrity="sha384-XjKyOOlGwcjNTAIQHIpgOno0Hl1YQqzUOEleOLALmuqehneUG+vnGohHnVCMUbU" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" xintegrity="sha384-+VBxd3r6XgURycqtZ117nYw44OOcIax56Z4dCRWbxyPt0Koah1uHoK0o4+/RRE05" crossorigin="anonymous"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            renderMathInElement(document.body, {
+                delimiters: [
+                    {left: "$$", right: "$$", display: true},
+                    {left: "$", right: "$", display: false},
+                ]
+            });
+        });
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+        }
+        .input-group {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.5rem;
+        }
+        .input-label {
+            display: block;
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: #4b5563; /* gray-600 */
+        }
+        .input-field {
+            width: 100%;
+            padding: 0.5rem;
+            border: 1px solid #d1d5db; /* gray-300 */
+            border-radius: 0.375rem; /* rounded-md */
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+        }
+        .result-table th, .result-table td {
+            padding: 0.75rem 1rem;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb; /* gray-200 */
+        }
+        .result-table th {
+            background-color: #f9fafb; /* gray-50 */
+            font-weight: 600;
+        }
+        .btn-primary {
+            background-color: #4f46e5; /* indigo-600 */
+            color: white;
+            padding: 0.6rem 1.5rem;
+            border-radius: 0.375rem;
+            font-weight: 500;
+            transition: background-color 0.2s;
+        }
+        .btn-primary:hover {
+            background-color: #4338ca; /* indigo-700 */
+        }
+        .btn-secondary {
+            background-color: #10b981; /* emerald-500 */
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 0.375rem;
+            font-weight: 500;
+            transition: background-color 0.2s;
+        }
+        .btn-secondary:hover {
+            background-color: #059669; /* emerald-600 */
+        }
+        .btn-danger {
+            background-color: #ef4444; /* red-500 */
+            color: white;
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.375rem;
+            font-size: 0.75rem;
+            transition: background-color 0.2s;
+        }
+        .btn-danger:hover {
+            background-color: #dc2626; /* red-600 */
+        }
+        .katex-display {
+            overflow-x: auto;
+            overflow-y: hidden;
+            padding: 0.5rem 0;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 p-4 sm:p-6 md:p-8">
+
+    <div class="max-w-4xl mx-auto bg-white rounded-xl shadow-lg p-6 sm:p-8">
+        
+        <!-- 標題與說明 -->
+        <div class="text-center mb-8">
+            <h1 class="text-2xl sm:text-3xl font-bold text-gray-800">DPPH 抗自由基試紙分析 App</h1>
+            <p class="mt-2 text-gray-600">輸入各組的 CIE L*a*b* 值以計算色差(ΔE)及 DPPH 清除率。</p>
+        </div>
+
+        <!-- 基準值設定 -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <!-- 空白試紙組 -->
+            <div class="bg-gray-50 p-4 rounded-lg border">
+                <h3 class="font-semibold text-gray-700 mb-3">1. 空白試紙組 (白色背景)</h3>
+                <div class="input-group">
+                    <div>
+                        <label for="blank-l" class="input-label">L*</label>
+                        <input type="number" id="blank-l" class="input-field" value="49.8" step="0.1">
+                    </div>
+                    <div>
+                        <label for="blank-a" class="input-label">a*</label>
+                        <input type="number" id="blank-a" class="input-field" value="-1.6" step="0.1">
+                    </div>
+                    <div>
+                        <label for="blank-b" class="input-label">b*</label>
+                        <input type="number" id="blank-b" class="input-field" value="3.2" step="0.1">
+                    </div>
+                </div>
+            </div>
+            <!-- DPPH 紫色組 -->
+            <div class="bg-purple-50 p-4 rounded-lg border border-purple-200">
+                <h3 class="font-semibold text-gray-700 mb-3">2. DPPH 紫色組 (0% 清除率)</h3>
+                <div class="input-group">
+                    <div>
+                        <label for="dpph-l" class="input-label">L*</label>
+                        <input type="number" id="dpph-l" class="input-field" value="45.8" step="0.1">
+                    </div>
+                    <div>
+                        <label for="dpph-a" class="input-label">a*</label>
+                        <input type="number" id="dpph-a" class="input-field" value="2.3" step="0.1">
+                    </div>
+                    <div>
+                        <label for="dpph-b" class="input-label">b*</label>
+                        <input type="number" id="dpph-b" class="input-field" value="0.8" step="0.1">
+                    </div>
+                </div>
+            </div>
+            <!-- 維生素C對照組 -->
+            <div class="bg-yellow-50 p-4 rounded-lg border border-yellow-200">
+                <h3 class="font-semibold text-gray-700 mb-3">3. 維生素C 對照組 (100%)</h3>
+                <div class="input-group">
+                    <div>
+                        <label for="vitc-l" class="input-label">L*</label>
+                        <input type="number" id="vitc-l" class="input-field" value="37.6" step="0.1">
+                    </div>
+                    <div>
+                        <label for="vitc-a" class="input-label">a*</label>
+                        <input type="number" id="vitc-a" class="input-field" value="2.3" step="0.1">
+                    </div>
+                    <div>
+                        <label for="vitc-b" class="input-label">b*</label>
+                        <input type="number" id="vitc-b" class="input-field" value="5.4" step="0.1">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 樣品數據 -->
+        <div class="mb-6">
+            <h2 class="text-xl font-bold text-gray-800 mb-4">樣品數據輸入</h2>
+            <div id="samples-container" class="space-y-4">
+                <!-- 樣品列將會動態插入此處 -->
+            </div>
+            <button id="add-sample-btn" class="btn-secondary mt-4">新增樣品</button>
+        </div>
+
+        <!-- 計算按鈕 -->
+        <div class="text-center my-8">
+            <button id="calculate-btn" class="btn-primary text-lg">計算分析結果</button>
+        </div>
+
+        <!-- 公式說明 -->
+        <div id="formulas-container" class="my-8 p-6 bg-gray-50 rounded-lg border">
+            <h2 class="text-xl font-bold text-gray-800 mb-4">計算公式說明</h2>
+            <div class="space-y-6 text-gray-700">
+                <div>
+                    <h3 class="font-semibold mb-1">1. 色差 (ΔE*<sub>ab</sub>)<sub>CIE76</sub> 計算</h3>
+                    <p>計算任一樣品組與 DPPH 紫色組之間的顏色差異。</p>
+                    <div class="mt-2 p-2 bg-white rounded text-center text-sm sm:text-base">
+                        <span>$$ \Delta E_{ab}^* = \sqrt{(L_1^* - L_2^*)^2 + (a_1^* - a_2^*)^2 + (b_1^* - b_2^*)^2} $$</span>
+                    </div>
+                </div>
+                <div>
+                    <h3 class="font-semibold mb-1">2. 校正後 ΔE 計算</h3>
+                    <p>使用「空白試紙」的色差作為基準，校正因光線等環境因素造成的誤差。</p>
+                     <div class="mt-2 p-2 bg-white rounded text-center text-sm sm:text-base">
+                        <span>$$ \text{校正後 } \Delta E = \frac{\Delta E_{\text{樣品 vs DPPH}}}{\Delta E_{\text{空白 vs DPPH}}} $$</span>
+                    </div>
+                </div>
+                <div>
+                    <h3 class="font-semibold mb-1">3. DPPH 清除率 (%) 計算</h3>
+                    <p>以維生素C (100%清除率) 的校正後 ΔE 為基準，計算樣品的相對清除能力。</p>
+                     <div class="mt-2 p-2 bg-white rounded text-center text-sm sm:text-base">
+                        <span>$$ \text{清除率 (%) } = \frac{\text{校正後 } \Delta E_{\text{樣品}}}{\text{校正後 } \Delta E_{\text{維生素C}}} \times 100\% $$</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 結果顯示區 -->
+        <div id="results-container" class="mt-6">
+            <!-- 結果表格將會顯示在此處 -->
+        </div>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const samplesContainer = document.getElementById('samples-container');
+            const addSampleBtn = document.getElementById('add-sample-btn');
+            const calculateBtn = document.getElementById('calculate-btn');
+            const resultsContainer = document.getElementById('results-container');
+
+            // 預設樣品數據
+            const initialSamples = [
+                { name: '0.005 mg/mL', l: 44.3, a: 2.8, b: 2.3 },
+                { name: '0.01 mg/mL', l: 41.8, a: 2.6, b: 4.1 },
+                { name: '0.02 mg/mL', l: 40.0, a: 3.7, b: 3.9 },
+                { name: '0.05 mg/mL', l: 38.5, a: 2.4, b: 6.7 },
+                { name: '0.1 mg/mL', l: 37.8, a: 2.4, b: 6.4 }
+            ];
+
+            let sampleCounter = 0;
+
+            // 函數：新增樣品列
+            function addSampleRow(sample = { name: '', l: '', a: '', b: '' }) {
+                sampleCounter++;
+                const sampleRow = document.createElement('div');
+                sampleRow.className = 'sample-row grid grid-cols-1 sm:grid-cols-12 gap-4 items-center bg-white p-3 rounded-lg border';
+                sampleRow.innerHTML = `
+                    <div class="sm:col-span-3">
+                        <label class="input-label">樣品名稱/濃度</label>
+                        <input type="text" class="input-field sample-name" placeholder="例如: 0.005 mg/mL" value="${sample.name}">
+                    </div>
+                    <div class="sm:col-span-8">
+                        <label class="input-label">CIE L*a*b*</label>
+                        <div class="input-group">
+                            <input type="number" class="input-field sample-l" placeholder="L*" step="0.1" value="${sample.l}">
+                            <input type="number" class="input-field sample-a" placeholder="a*" step="0.1" value="${sample.a}">
+                            <input type="number" class="input-field sample-b" placeholder="b*" step="0.1" value="${sample.b}">
+                        </div>
+                    </div>
+                    <div class="sm:col-span-1 text-right">
+                         <button class="btn-danger remove-btn mt-4 sm:mt-0">移除</button>
+                    </div>
+                `;
+                samplesContainer.appendChild(sampleRow);
+
+                sampleRow.querySelector('.remove-btn').addEventListener('click', () => {
+                    sampleRow.remove();
+                });
+            }
+
+            // 函數：計算ΔE (CIE76)
+            function calculateDeltaE(lab1, lab2) {
+                const deltaL = lab1.l - lab2.l;
+                const deltaA = lab1.a - lab2.a;
+                const deltaB = lab1.b - lab2.b;
+                return Math.sqrt(deltaL * deltaL + deltaA * deltaA + deltaB * deltaB);
+            }
+
+            // 函數：執行計算並顯示結果
+            function analyzeData() {
+                // 1. 獲取所有基準值
+                const blankLab = {
+                    l: parseFloat(document.getElementById('blank-l').value),
+                    a: parseFloat(document.getElementById('blank-a').value),
+                    b: parseFloat(document.getElementById('blank-b').value)
+                };
+                const dpphLab = {
+                    l: parseFloat(document.getElementById('dpph-l').value),
+                    a: parseFloat(document.getElementById('dpph-a').value),
+                    b: parseFloat(document.getElementById('dpph-b').value)
+                };
+                const vitcLab = {
+                    l: parseFloat(document.getElementById('vitc-l').value),
+                    a: parseFloat(document.getElementById('vitc-a').value),
+                    b: parseFloat(document.getElementById('vitc-b').value)
+                };
+
+                // 驗證輸入
+                if (isNaN(blankLab.l) || isNaN(dpphLab.l) || isNaN(vitcLab.l)) {
+                    resultsContainer.innerHTML = `<div class="text-red-600 text-center font-semibold">請確保所有基準值都已正確填寫。</div>`;
+                    return;
+                }
+                
+                // 2. 計算校正基準 ΔE (空白試紙 vs DPPH紫色)
+                const deltaE_blank_correction = calculateDeltaE(blankLab, dpphLab);
+                if (deltaE_blank_correction === 0) {
+                     resultsContainer.innerHTML = `<div class="text-red-600 text-center font-semibold">錯誤：空白試紙與DPPH紫色的顏色相同，無法作為校正基準。</div>`;
+                    return;
+                }
+
+                // 3. 處理維生素C對照組
+                const deltaE_vitc_raw = calculateDeltaE(vitcLab, dpphLab);
+                const deltaE_vitc_corrected = deltaE_vitc_raw / deltaE_blank_correction;
+
+                // 4. 處理所有樣品
+                const sampleRows = document.querySelectorAll('.sample-row');
+                const results = [];
+                
+                sampleRows.forEach(row => {
+                    const name = row.querySelector('.sample-name').value || '未命名樣品';
+                    const sampleLab = {
+                        l: parseFloat(row.querySelector('.sample-l').value),
+                        a: parseFloat(row.querySelector('.sample-a').value),
+                        b: parseFloat(row.querySelector('.sample-b').value)
+                    };
+                    
+                    if (isNaN(sampleLab.l) || isNaN(sampleLab.a) || isNaN(sampleLab.b)) return;
+
+                    const deltaE_raw = calculateDeltaE(sampleLab, dpphLab);
+                    const deltaE_corrected = deltaE_raw / deltaE_blank_correction;
+                    
+                    let scavengingRate = 0;
+                    if (deltaE_vitc_corrected > 0) {
+                       scavengingRate = (deltaE_corrected / deltaE_vitc_corrected) * 100;
+                    }
+
+                    results.push({
+                        name: name,
+                        deltaE_raw: deltaE_raw,
+                        deltaE_corrected: deltaE_corrected,
+                        scavengingRate: scavengingRate
+                    });
+                });
+                
+                // 5. 顯示結果
+                displayResults(results, { 
+                    vitc: { raw: deltaE_vitc_raw, corrected: deltaE_vitc_corrected },
+                    blank: { raw: deltaE_blank_correction }
+                });
+            }
+
+            // 函數：渲染結果表格
+            function displayResults(results, references) {
+                if (results.length === 0) {
+                    resultsContainer.innerHTML = `<div class="text-center text-gray-500">沒有有效的樣品數據可供分析。</div>`;
+                    return;
+                }
+
+                let tableHTML = `
+                    <h2 class="text-xl font-bold text-gray-800 mb-4">分析結果</h2>
+                    <div class="overflow-x-auto rounded-lg border">
+                        <table class="w-full text-sm result-table">
+                            <thead>
+                                <tr>
+                                    <th>樣品組</th>
+                                    <th>ΔE (與DPPH紫色組)</th>
+                                    <th>校正後 ΔE</th>
+                                    <th>DPPH 清除率 (%)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- 空白試紙組 -->
+                                <tr class="bg-gray-50">
+                                    <td class="font-semibold">空白試紙組 (校正基準)</td>
+                                    <td>${references.blank.raw.toFixed(2)}</td>
+                                    <td>-</td>
+                                    <td>-</td>
+                                </tr>
+                                <!-- 維生素C對照組 -->
+                                <tr class="bg-yellow-50">
+                                    <td class="font-semibold">維生素C (100% 對照)</td>
+                                    <td>${references.vitc.raw.toFixed(2)}</td>
+                                    <td>${references.vitc.corrected.toFixed(3)}</td>
+                                    <td class="font-bold">100.00 %</td>
+                                </tr>
+                `;
+
+                results.forEach(res => {
+                    tableHTML += `
+                        <tr>
+                            <td>${res.name}</td>
+                            <td>${res.deltaE_raw.toFixed(2)}</td>
+                            <td>${res.deltaE_corrected.toFixed(3)}</td>
+                            <td class="font-semibold">${res.scavengingRate.toFixed(2)} %</td>
+                        </tr>
+                    `;
+                });
+
+                tableHTML += `
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+
+                resultsContainer.innerHTML = tableHTML;
+            }
+
+            // --- 事件監聽 ---
+            addSampleBtn.addEventListener('click', () => addSampleRow());
+            calculateBtn.addEventListener('click', analyzeData);
+
+            // --- 初始化 ---
+            // 載入初始樣品數據
+            initialSamples.forEach(sample => addSampleRow(sample));
+            // 頁面載入後自動計算一次
+            analyzeData();
+        });
+    </script>
+</body>
+</html>
+
+
+
